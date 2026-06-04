@@ -1,0 +1,147 @@
+About this codelab
+subjectLast updated May 25, 2026
+account_circleWritten by Author: Abirami Sukumaran
+
+
+1. Overview
+Let's take a moment to look at the massive architecture we have built over the last four parts:
+
+Part 1: We used BigQuery Knowledge Catalog to transform raw Froyo recipe PDFs into structured, relational tables.
+
+Part 2: We built a Zero-ETL transactional bridge, federating our BigQuery warehouse directly into AlloyDB.
+
+Part 3: We orchestrated a Multi-Agent application (FroyoOS) using the Agent Development Kit and MCP Toolbox.
+
+Part 4: We proved our agent was safe for production by building a dual-track Evaluation Pipeline.
+
+Our operations are running flawlessly. But what about the developers and the business analysts who need to understand the massive amounts of data this system is generating?
+
+Today, we are going to explore the future of analytics. We will start right inside our code editor Antigravity IDE with Google Cloud Data Agent Kit, and then move to the Google Cloud console to visualize our data using BigQuery Conversational Analytics.
+
+Let's start building!
+
+
+What you'll learn
+In this final codelab of the Agentic Data Cloud series, you will bring all the pieces of your architecture together to deliver actionable business insights. You will learn:
+
+IDE-First Analytics: How to install and configure the ANTIGRAVITY IDE and the Google Cloud Data Agent Kit to query your architecture directly from your development environment.
+Conversational BigQuery: How to create, configure, and instruct BigQuery Data Agents to automate complex SQL tasks and forecasting using natural language.
+Data Democratization: How to publish your agents to the enterprise, making them accessible to analysts and business users across the organization.
+Visualizing Insights: How to seamlessly integrate your agent's conversational analytics into Data Studio to create dynamic, forecasting-ready dashboards.
+The Agentic Data Cloud Ecosystem: How to articulate the value of your end-to-end architecture — from raw unstructured data in Part 1 to executive-ready dashboards in Part 5.
+Requirements
+A browser, such as Chrome or Firefox.
+A Google Cloud project with billing enabled.
+Basic familiarity with SQL.
+
+
+2. Before you begin
+Create a project
+In the Google Cloud Console, on the project selector page, select or create a Google Cloud project.
+Make sure that billing is enabled for your Cloud project. Learn how to check if billing is enabled on a project.
+
+2. Before you begin
+Create a project
+In the Google Cloud Console, on the project selector page, select or create a Google Cloud project.
+Make sure that billing is enabled for your Cloud project. Learn how to check if billing is enabled on a project.
+You would be able to complete most of this codelab without creating a Billing Account. Only the BigQuery Conversational Agent (last part of the codelab) requires a billing account.
+
+You'll use Cloud Shell, a command-line environment running in Google Cloud. Click Activate Cloud Shell at the top of the Google Cloud console.
+Activate Cloud Shell button image
+
+Once connected to Cloud Shell, you check that you're already authenticated and that the project is set to your project ID using the following command:
+gcloud auth list
+
+Run the following command in Cloud Shell to confirm that the gcloud command knows about your project.
+gcloud config list project
+
+If you want to authenticate
+gcloud auth login
+
+If your project is not set, use the following command to set it:
+export PROJECT_ID=<YOUR_PROJECT_ID>
+gcloud config set project <YOUR_PROJECT_ID>
+
+Enable the required APIs: Run this command to enable all the required APIs:
+gcloud services enable \
+  alloydb.googleapis.com \
+  bigquery.googleapis.com \
+  run.googleapis.com \
+  cloudbuild.googleapis.com \
+  artifactregistry.googleapis.com \
+  iam.googleapis.com \
+  secretmanager.googleapis.com \
+  compute.googleapis.com \
+  servicenetworking.googleapis.com \ 
+  aiplatform.googleapis.com
+
+
+Make sure you have completed labs part 1, part 2 and part 3 in preparation for this:
+Important: If you haven't gone through part 1, this is the right time to do it. This data is important for some of the analytics and insights we extract in this lab.*
+
+3. Expanding the Data Warehouse
+Remember the BigQuery tables we created from our unstructured data?
+
+To do some meaningful analytics, we need historical transaction data. In BigQuery, under our froyo_data dataset, let's create three new tables to simulate years of franchise operations:
+
+froyo_data.orders: Historical order headers (Dates, Store IDs, Totals)
+froyo_data.order_items: Line-item details (Quantities, Prices)
+froyo_data.customer_allergen_data: A CRM table tracking our loyal customers' known allergies
+Lets add these sales and customer related tables to that dataset in preparation of our analytics use case.
+
+Go to Cloud Shell Terminal from your Google Cloud Console.
+Navigate to your workspace's root folder or to the froyo-data project root folder (that we have been working on for the past couple of parts of this series).
+Download the 3 historical data files (in csv files) into your working directory by running the following commands one by one:
+
+wget https://raw.githubusercontent.com/AbiramiSukumaran/froyo-data/main/customer_allergen_data.csv
+wget https://raw.githubusercontent.com/AbiramiSukumaran/froyo-data/main/order_items.csv
+wget https://raw.githubusercontent.com/AbiramiSukumaran/froyo-data/main/orders.csv
+Once you see those files in the root of your working directory, navigate to your Cloud Shell Terminal by toggling to the terminal.
+Navigate into the directory where you have these 3 files on your Cloud Shell Terminal.
+Make sure your BigQuery has the dataset named "froyo_data" from our part 1 of this series (if not, go back and create the dataset and tables).
+Run the following commands from your Cloud Shell Terminal:
+bq load \
+  --autodetect \
+  --source_format=CSV \
+  --skip_leading_rows=1 \
+  --allow_quoted_newlines \
+  --quote="" \
+  froyo_data.orders \
+  ./orders.csv
+
+bq load \
+  --autodetect \
+  --source_format=CSV \
+  --skip_leading_rows=1 \
+  --allow_quoted_newlines \
+  --quote="" \
+  froyo_data.order_items \
+  ./order_items.csv
+
+bq load \
+  --autodetect \
+  --source_format=CSV \
+  --skip_leading_rows=1 \
+  --allow_quoted_newlines \
+  --quote="" \
+  froyo_data.customer_allergen_data \
+  ./customer_allergen_data.csv
+
+This should create the 3 additional tables in your froyo_data dataset.
+4. The Developer Experience — Enter the "Data Agent Kit"
+Traditionally, if a developer wanted to analyze data or write complex machine learning queries, they had to constantly switch context between their IDE, database consoles, and documentation.
+
+Not anymore. With the newly launched Google Cloud Data Agent Kit extension, your IDE becomes a data powerhouse.
+
+ANTIGRAVITY IDE
+ANTIGRAVITY IDE is Google's next-generation, agent-first development environment designed specifically for the AI era. It natively integrates massive multi-modal context windows and autonomous tool use directly into the editor, allowing developers to orchestrate cloud resources and orchestrate complex data pipelines without ever leaving their code.
+
+Setting Up the ANTIGRAVITY IDE
+
+Download the IDE: Head over to antigravity.google and download the Antigravity IDE for your operating system (Windows, macOS, or Linux).
+Install and Launch: Run the installer and open the application.
+
+Click continue with Google, select your Gmail account and authorize.
+Once you're logged in, create a working folder (workspace/ project). Let's call it "Agent Data Cloud".
+It should appear in the "Projects" list on the left:
+
